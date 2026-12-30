@@ -4,7 +4,7 @@ Paste an English news text and a small model tells you whether it is written mor
 
 **It judges writing style, not truth.** It cannot tell you whether a story really happened.
 
-![The page on a phone, showing the result for a made-up text](docs/screenshot.png)
+![The result for a made-up text, as shown on a phone](docs/screenshot.png)
 
 ## Results
 
@@ -60,7 +60,7 @@ In a second terminal, in the same folder:
 
 ```bash
 npm ci
-npm run dev                    # the page, on http://localhost:8080
+npm run dev                    # the page, usually on http://localhost:8080
 ```
 
 No keys are needed. The optional second opinion from a language model, sign in and history need your own Supabase project. See `.env.example` and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

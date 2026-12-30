@@ -20,6 +20,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
+    allow_origin_regex=config.LOCAL_PAGES,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )

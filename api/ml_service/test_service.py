@@ -92,3 +92,13 @@ def test_model_reports_its_measured_accuracy():
     right = counts["fake_called_fake"] + counts["real_called_real"]
     assert sum(counts.values()) == info["test_articles"]
     assert info["accuracy"] == pytest.approx(right / info["test_articles"], abs=1e-4)
+
+
+@pytest.mark.parametrize("origin, allowed", [
+    ("http://localhost:8081", True),
+    ("https://example.com", False),
+    ("http://localhost:80.example.com", False),
+])
+def test_only_local_pages_are_allowed_by_default(origin, allowed):
+    headers = client.get("/model", headers={"Origin": origin}).headers
+    assert ("access-control-allow-origin" in headers) == allowed
