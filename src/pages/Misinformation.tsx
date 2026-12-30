@@ -13,7 +13,7 @@ const Misinformation = () => {
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold">AI Tools</h1>
+                    <h1 className="text-2xl font-bold">Style check</h1>
                 </div>
 
                 <MisinformationDetector />

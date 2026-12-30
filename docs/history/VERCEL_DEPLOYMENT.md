@@ -88,7 +88,7 @@ vercel --prod
 ## Verification
 
 ### 1. Test Frontend
-Visit your Vercel deployment URL (e.g., `https://model-playground.vercel.app`)
+Visit your Vercel deployment URL (e.g., `(address removed, it was not this project)`)
 
 ### 2. Test ML Integration
 1. Navigate to `/misinformation` route

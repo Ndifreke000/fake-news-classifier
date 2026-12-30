@@ -1,0 +1,18 @@
+{
+  "name": "PyTorch network, 1000 words, 10 training steps",
+  "accuracy": 0.6953,
+  "test_articles": 15718,
+  "confusion": {
+    "fake_called_fake": 8639,
+    "fake_called_real": 68,
+    "real_called_real": 2290,
+    "real_called_fake": 4721
+  },
+  "fake_found": 0.9922,
+  "real_found": 0.3266,
+  "right_when_it_says_fake": 0.6466,
+  "right_when_it_says_real": 0.9712,
+  "test_articles_also_in_training": 3039,
+  "accuracy_on_articles_not_in_training": 0.632,
+  "accuracy_on_the_new_test_set": 0.6632
+}

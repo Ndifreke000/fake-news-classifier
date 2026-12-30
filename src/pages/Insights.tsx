@@ -140,7 +140,7 @@ const Insights = () => {
                     {Math.round(stats.avgConfidence * 100)}%
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
-                    Model confidence level
+                    As stated by the language model
                   </p>
                 </Card>
 
@@ -170,20 +170,10 @@ const Insights = () => {
 
                 <Card className="p-6 md:col-span-2">
                   <h3 className="text-xl font-semibold mb-4">About This System</h3>
-                  <div className="space-y-3 text-sm text-muted-foreground">
-                    <p>
-                      <strong>Architecture:</strong> Hybrid system combining PyTorch neural network (TF-IDF + 2-layer NN) with multi-algorithm analysis.
-                    </p>
-                    <p>
-                      <strong>Technology:</strong> PyTorch model deployed on Hugging Face Spaces, with 5 specialized analysis algorithms for comprehensive evaluation.
-                    </p>
-                    <p>
-                      <strong>Accuracy:</strong> PyTorch model achieves 69.5% accuracy, 99.2% precision on the misinformation dataset.
-                    </p>
-                    <p className="text-warning">
-                      <strong>Important:</strong> While effective, no automated system is perfect. Always verify important information through multiple trusted sources.
-                    </p>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    These numbers count the answers of the language model saved in your history. They are its
+                    opinions, not checked facts. The measured accuracy of the style model is under ML Model.
+                  </p>
                 </Card>
               </div>
             )}

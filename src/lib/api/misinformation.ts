@@ -1,157 +1,107 @@
 /**
- * Misinformation Detection API Client
- * TypeScript client for the Python ML backend
+ * Client for the Python prediction service in api/ml_service.
  */
 
-const API_BASE_URL = import.meta.env.VITE_ML_API_URL || 'http://localhost:8000';
+const API_BASE_URL =
+    import.meta.env.VITE_ML_API_URL ||
+    (import.meta.env.DEV
+        ? 'http://localhost:8000'
+        : 'https://yosemite000-misinformation-detector.hf.space');
+
+// The service applies the same limits (api/ml_service/config.py).
+export const MIN_TEXT_LENGTH = 10;
+export const MAX_TEXT_LENGTH = 50000;
+
+export interface WordPush {
+    word: string;
+    weight: number;
+}
 
 export interface PredictionResult {
     prediction: 'fake' | 'real';
     confidence: number;
     raw_score: number;
+    // The first version of the service does not send these.
+    toward_fake?: WordPush[];
+    toward_real?: WordPush[];
+    known_words?: number;
 }
 
-export interface BatchPredictionResult {
-    results: PredictionResult[];
+export interface ModelInfo {
+    name: string;
+    accuracy: number;
+    test_articles: number;
+    fake_found: number;
+    real_found: number;
+    right_when_it_says_fake: number;
+    right_when_it_says_real: number;
+    accuracy_first_25_words?: number;
 }
 
-export interface HealthStatus {
-    status: 'healthy' | 'unhealthy';
-    model_loaded: boolean;
-    device: string;
-}
+/** The first model, measured by api/ml_service/evaluate_original.py. */
+export const ORIGINAL_MODEL: ModelInfo = {
+    name: 'PyTorch network, 1000 words',
+    accuracy: 0.6953,
+    test_articles: 15718,
+    fake_found: 0.9922,
+    real_found: 0.3266,
+    right_when_it_says_fake: 0.6466,
+    right_when_it_says_real: 0.9712,
+};
 
 export class MisinformationAPIError extends Error {
-    constructor(
-        message: string,
-        public status?: number,
-        public details?: unknown
-    ) {
+    constructor(message: string, public status?: number) {
         super(message);
         this.name = 'MisinformationAPIError';
     }
 }
 
-class MisinformationAPI {
-    private baseURL: string;
-
-    constructor(baseURL: string = API_BASE_URL) {
-        this.baseURL = baseURL;
+/** Returns the reason a text cannot be checked, or null when it can. */
+export function textProblem(text: string): string | null {
+    const size = text.trim().length;
+    if (size === 0) return 'Please enter some text.';
+    if (size < MIN_TEXT_LENGTH) return `Text is too short. The minimum is ${MIN_TEXT_LENGTH} characters.`;
+    if (text.length > MAX_TEXT_LENGTH) {
+        return `Text is too long. The maximum is ${MAX_TEXT_LENGTH.toLocaleString('en')} characters.`;
     }
-
-    /**
-     * Check API health status
-     */
-    async healthCheck(): Promise<HealthStatus> {
-        try {
-            const response = await fetch(`${this.baseURL}/health`);
-
-            if (!response.ok) {
-                throw new MisinformationAPIError(
-                    'Health check failed',
-                    response.status
-                );
-            }
-
-            return await response.json();
-        } catch (error) {
-            if (error instanceof MisinformationAPIError) {
-                throw error;
-            }
-            throw new MisinformationAPIError(
-                'Failed to connect to ML service. Is the server running?',
-                undefined,
-                error
-            );
-        }
-    }
-
-    /**
-     * Predict if a single text is fake news
-     */
-    async predict(text: string): Promise<PredictionResult> {
-        if (!text || text.trim().length < 10) {
-            throw new MisinformationAPIError('Text is too short (minimum 10 characters)');
-        }
-
-        if (text.length > 10000) {
-            throw new MisinformationAPIError('Text is too long (maximum 10000 characters)');
-        }
-
-        try {
-            const response = await fetch(`${this.baseURL}/predict`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ text }),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new MisinformationAPIError(
-                    errorData.detail || 'Prediction failed',
-                    response.status,
-                    errorData
-                );
-            }
-
-            return await response.json();
-        } catch (error) {
-            if (error instanceof MisinformationAPIError) {
-                throw error;
-            }
-            throw new MisinformationAPIError(
-                'Failed to get prediction',
-                undefined,
-                error
-            );
-        }
-    }
-
-    /**
-     * Predict multiple texts at once
-     */
-    async batchPredict(texts: string[]): Promise<BatchPredictionResult> {
-        if (!texts || texts.length === 0) {
-            throw new MisinformationAPIError('No texts provided');
-        }
-
-        if (texts.length > 100) {
-            throw new MisinformationAPIError('Too many texts (maximum 100 per batch)');
-        }
-
-        try {
-            const response = await fetch(`${this.baseURL}/batch_predict`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ texts }),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new MisinformationAPIError(
-                    errorData.detail || 'Batch prediction failed',
-                    response.status,
-                    errorData
-                );
-            }
-
-            return await response.json();
-        } catch (error) {
-            if (error instanceof MisinformationAPIError) {
-                throw error;
-            }
-            throw new MisinformationAPIError(
-                'Failed to get batch predictions',
-                undefined,
-                error
-            );
-        }
-    }
+    return null;
 }
 
-// Export singleton instance
-export const misinformationAPI = new MisinformationAPI();
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, init);
+    } catch {
+        throw new MisinformationAPIError('The prediction service did not answer. It may be starting up. Try again in a minute.');
+    }
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new MisinformationAPIError(
+            typeof body.detail === 'string' ? body.detail : 'The prediction service could not check this text.',
+            response.status
+        );
+    }
+    return response.json();
+}
+
+export const misinformationAPI = {
+    async predict(text: string): Promise<PredictionResult> {
+        const problem = textProblem(text);
+        if (problem) throw new MisinformationAPIError(problem);
+        return request('/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text }),
+        });
+    },
+
+    /** Results of the model that is answering. The first version of the service has no /model. */
+    async modelInfo(): Promise<ModelInfo> {
+        try {
+            return await request<ModelInfo>('/model');
+        } catch (error) {
+            if (error instanceof MisinformationAPIError && error.status === 404) return ORIGINAL_MODEL;
+            throw error;
+        }
+    },
+};

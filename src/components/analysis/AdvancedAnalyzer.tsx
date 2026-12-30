@@ -3,16 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ScanSearch, Sparkles, FileSearch, Scale, MessageCircle, Eye, Shield, Brain, Settings } from "lucide-react";
+import { Loader2, ScanSearch, Sparkles, FileSearch, Scale, MessageCircle, Eye, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { AdvancedAnalysisResult, MLModelResult } from "@/types/analysis";
+import { AdvancedAnalysisResult } from "@/types/analysis";
 import { AlgorithmCard } from "./AlgorithmCard";
 import { SynthesisCard } from "./SynthesisCard";
 import { InvestigationChat } from "./InvestigationChat";
-import { MLModelCard } from "./MLModelCard";
-import { ModelRetraining } from "./ModelRetraining";
-import { misinformationAPI } from "@/lib/api/misinformation.ts";
 
 const exampleTexts = [
   "Breaking: President announces new economic reforms aimed at reducing inflation and boosting local manufacturing. Finance Minister confirms details in official statement.",
@@ -24,7 +21,6 @@ export const AdvancedAnalyzer = () => {
   const [text, setText] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<AdvancedAnalysisResult | null>(null);
-  const [mlResult, setMlResult] = useState<MLModelResult | null>(null);
   const [user, setUser] = useState<any>(null);
   const [activeTab, setActiveTab] = useState("synthesis");
 
@@ -47,81 +43,39 @@ export const AdvancedAnalyzer = () => {
     }
 
     if (text.trim().split(/\s+/).length < 10) {
-      toast.error("Please enter at least 10 words for accurate analysis");
+      toast.error("Please enter at least 10 words");
       return;
     }
 
     setIsAnalyzing(true);
     setResult(null);
-    setMlResult(null);
 
     try {
-      // Run both analyses in parallel
-      const [advancedResponse, mlPrediction] = await Promise.allSettled([
-        supabase.functions.invoke('analyze-news-advanced', { body: { text } }),
-        misinformationAPI.predict(text).catch(err => {
-          console.log("ML API unavailable:", err.message);
-          return null;
-        })
-      ]);
+      const { data, error } = await supabase.functions.invoke('analyze-news-advanced', { body: { text } });
 
-      let hasResults = false;
-
-      // Handle advanced analysis result
-      if (advancedResponse.status === 'fulfilled') {
-        const { data, error } = advancedResponse.value;
-        
-        if (error) {
-          console.error("Edge function error:", error);
-          toast.error("Analysis service temporarily unavailable");
-        } else if (data?.error) {
-          if (data.error.includes('Rate limit') || data.error.includes('429')) {
-            toast.error("Rate limit exceeded. Please wait a moment and try again.");
-          } else {
-            toast.error(data.error);
-          }
-        } else if (data?.synthesis) {
-          setResult(data);
-          hasResults = true;
-        }
-      } else {
-        console.error("Advanced analysis failed:", advancedResponse.reason);
+      if (error) throw error;
+      if (data?.error) {
+        toast.error(data.error);
+        return;
       }
+      if (!data?.synthesis) throw new Error("The answer had no synthesis");
 
-      // Handle ML model result
-      if (mlPrediction.status === 'fulfilled' && mlPrediction.value) {
-        setMlResult(mlPrediction.value);
-        hasResults = true;
-      }
+      setResult(data);
+      setActiveTab("synthesis");
 
-      if (hasResults) {
-        setActiveTab("synthesis");
-        toast.success("Analysis complete!");
-        
-        // Save to history if user is logged in and we have advanced results
-        if (user && result) {
-          try {
-            await supabase.from("analysis_history").insert({
-              user_id: user.id,
-              text: text,
-              prediction: result.synthesis.overall_score,
-              confidence: result.synthesis.confidence,
-              is_authentic: result.synthesis.overall_score >= 0.5
-            });
-          } catch (saveError) {
-            console.error("Failed to save to history:", saveError);
-          }
-        }
-      } else {
-        toast.error("Analysis failed. Please check your connection and try again.");
+      if (user) {
+        const { error: saveError } = await supabase.from("analysis_history").insert({
+          user_id: user.id,
+          text,
+          prediction: data.synthesis.overall_score,
+          confidence: data.synthesis.confidence,
+          is_authentic: data.synthesis.overall_score >= 0.5
+        });
+        if (saveError) toast.error("The result could not be saved to your history.");
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Analysis error:", error);
-      if (error.message?.includes('Failed to fetch')) {
-        toast.error("Network error. Please check your connection.");
-      } else {
-        toast.error("Analysis failed. Please try again.");
-      }
+      toast.error("The language model service did not answer. Please try again.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -133,8 +87,8 @@ export const AdvancedAnalyzer = () => {
         <div className="flex items-center gap-3 mb-4">
           <ScanSearch className="w-6 h-6 text-primary" />
           <div>
-            <h2 className="text-xl font-semibold text-card-foreground">Advanced Multi-Algorithm Analysis</h2>
-            <p className="text-sm text-muted-foreground">5 AI algorithms + PyTorch ML model analyze your text</p>
+            <h2 className="text-xl font-semibold text-card-foreground">Second opinion from a language model</h2>
+            <p className="text-sm text-muted-foreground">Sends your text to Google Gemini with five different questions. It does not search the web, and it can be wrong.</p>
           </div>
         </div>
 
@@ -147,13 +101,13 @@ export const AdvancedAnalyzer = () => {
         />
 
         <div className="flex flex-wrap gap-2 mb-4">
-          <span className="text-sm text-muted-foreground mr-2">Try an example:</span>
+          <span className="text-sm text-muted-foreground mr-2">Try a made-up example:</span>
           {exampleTexts.map((example, idx) => (
             <Button
               key={idx}
               variant="outline"
               size="sm"
-              onClick={() => { setText(example); setResult(null); setMlResult(null); }}
+              onClick={() => { setText(example); setResult(null); }}
               disabled={isAnalyzing}
               className="text-xs"
             >
@@ -165,7 +119,7 @@ export const AdvancedAnalyzer = () => {
         {!user && (
           <div className="mb-4 p-3 bg-accent/30 border border-accent rounded-md">
             <p className="text-sm text-accent-foreground">
-              💡 Sign in to save your analysis history.
+              Sign in to save your analysis history.
             </p>
           </div>
         )}
@@ -179,116 +133,75 @@ export const AdvancedAnalyzer = () => {
           {isAnalyzing ? (
             <>
               <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Running Analysis...
+              Running analysis
             </>
           ) : (
             <>
               <Sparkles className="w-5 h-5 mr-2" />
-              Run Advanced Analysis
+              Ask the language model
             </>
           )}
         </Button>
       </Card>
 
-      {(result || mlResult) && (
+      {result && (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-fade-in">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="synthesis" className="flex items-center gap-1 text-xs sm:text-sm">
               <Shield className="w-4 h-4" />
-              <span className="hidden sm:inline">Synthesis</span>
-            </TabsTrigger>
-            <TabsTrigger value="ml-model" className="flex items-center gap-1 text-xs sm:text-sm">
-              <Brain className="w-4 h-4" />
-              <span className="hidden sm:inline">ML Model</span>
+              <span>Synthesis</span>
             </TabsTrigger>
             <TabsTrigger value="algorithms" className="flex items-center gap-1 text-xs sm:text-sm">
               <Scale className="w-4 h-4" />
-              <span className="hidden sm:inline">Algorithms</span>
+              <span>Algorithms</span>
             </TabsTrigger>
             <TabsTrigger value="investigate" className="flex items-center gap-1 text-xs sm:text-sm">
               <MessageCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">Chat</span>
-            </TabsTrigger>
-            <TabsTrigger value="model-info" className="flex items-center gap-1 text-xs sm:text-sm">
-              <Settings className="w-4 h-4" />
-              <span className="hidden sm:inline">Model</span>
+              <span>Chat</span>
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="synthesis" className="mt-4">
-            {result ? (
-              <SynthesisCard synthesis={result.synthesis} />
-            ) : (
-              <Card className="p-6 text-center text-muted-foreground">
-                Advanced synthesis unavailable. Check the ML Model tab for PyTorch prediction.
-              </Card>
-            )}
-          </TabsContent>
-
-          <TabsContent value="ml-model" className="mt-4">
-            {mlResult ? (
-              <MLModelCard result={mlResult} />
-            ) : (
-              <Card className="p-6 text-center text-muted-foreground">
-                PyTorch model prediction unavailable. The Hugging Face service may be starting up.
-              </Card>
-            )}
+            <SynthesisCard synthesis={result.synthesis} />
           </TabsContent>
 
           <TabsContent value="algorithms" className="mt-4 space-y-4">
-            {result ? (
-              <>
-                <AlgorithmCard
-                  title="Factual Analysis"
-                  icon={<FileSearch className="w-5 h-5 text-blue-100" />}
-                  result={result.analyses.factual}
-                  color="bg-blue-500/20"
-                />
-                <AlgorithmCard
-                  title="Linguistic Analysis"
-                  icon={<Eye className="w-5 h-5 text-purple-100" />}
-                  result={result.analyses.linguistic}
-                  color="bg-purple-500/20"
-                />
-                <AlgorithmCard
-                  title="Sentiment & Bias"
-                  icon={<Scale className="w-5 h-5 text-amber-100" />}
-                  result={result.analyses.sentiment}
-                  color="bg-amber-500/20"
-                />
-                <AlgorithmCard
-                  title="Source Credibility"
-                  icon={<Shield className="w-5 h-5 text-emerald-100" />}
-                  result={result.analyses.source}
-                  color="bg-emerald-500/20"
-                />
-                <AlgorithmCard
-                  title="Propaganda Detection"
-                  icon={<MessageCircle className="w-5 h-5 text-rose-100" />}
-                  result={result.analyses.propaganda}
-                  color="bg-rose-500/20"
-                />
-              </>
-            ) : (
-              <Card className="p-6 text-center text-muted-foreground">
-                Algorithm analysis unavailable.
-              </Card>
-            )}
+            <AlgorithmCard
+              title="Factual Analysis"
+              icon={<FileSearch className="w-5 h-5 text-blue-100" />}
+              result={result.analyses.factual}
+              color="bg-blue-500/20"
+            />
+            <AlgorithmCard
+              title="Linguistic Analysis"
+              icon={<Eye className="w-5 h-5 text-purple-100" />}
+              result={result.analyses.linguistic}
+              color="bg-purple-500/20"
+            />
+            <AlgorithmCard
+              title="Sentiment & Bias"
+              icon={<Scale className="w-5 h-5 text-amber-100" />}
+              result={result.analyses.sentiment}
+              color="bg-amber-500/20"
+            />
+            <AlgorithmCard
+              title="Source Credibility"
+              icon={<Shield className="w-5 h-5 text-emerald-100" />}
+              result={result.analyses.source}
+              color="bg-emerald-500/20"
+            />
+            <AlgorithmCard
+              title="Propaganda Detection"
+              icon={<MessageCircle className="w-5 h-5 text-rose-100" />}
+              result={result.analyses.propaganda}
+              color="bg-rose-500/20"
+            />
           </TabsContent>
 
           <TabsContent value="investigate" className="mt-4">
-            {result ? (
-              <InvestigationChat originalText={text} analysisResult={result} />
-            ) : (
-              <Card className="p-6 text-center text-muted-foreground">
-                Investigation chat requires advanced analysis results.
-              </Card>
-            )}
+                          <InvestigationChat originalText={text} analysisResult={result} />
           </TabsContent>
 
-          <TabsContent value="model-info" className="mt-4">
-            <ModelRetraining />
-          </TabsContent>
         </Tabs>
       )}
     </div>

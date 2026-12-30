@@ -1,5 +1,7 @@
 # FINAL YEAR PROJECT REPORT
 
+> **Correction, December 2026.** The accuracy of 69.5% in section 4.3 is correct, but the precision and recall printed with it were not. They are now taken from the saved confusion matrix, and section 4.4 is changed to match. About one in five test articles was also in the training set. On the others the accuracy was 63.2%. The app now uses a different model. See the README.
+
 **PROJECT TITLE:** HYBRID INTELLIGENCE MISINFORMATION DETECTION SYSTEM USING DEEP LEARNING AND LARGE LANGUAGE MODELS
 
 ---
@@ -53,7 +55,7 @@ More recent studies have shifted towards Deep Learning, utilizing Recurrent Neur
 This project addresses these limitations by proposing a lightweight Feed-Forward Neural Network (FNN) that achieves competitive accuracy with a fraction of the computational cost. It complements this with a novel "Hybrid" layer by integrating LLM capabilities for on-demand qualitative analysis, addressing the "explainability gap" found in many related works.
 
 ## 2.3 SUMMARY
-The literature review establishes that while high-accuracy models exist, there is a gap in deploying efficient, explainable systems for real-time use. This project aims to fill that gap by optimizing a neural network for speed and precision (specifically minimizing false positives on real news) and wrapping it in a modern software architecture.
+The literature review establishes that while high-accuracy models exist, there is a gap in deploying efficient, explainable systems for real-time use. This project aims to fill that gap by optimizing a neural network for speed and precision and wrapping it in a modern software architecture.
 
 ---
 
@@ -121,15 +123,17 @@ The system underwent rigorous testing to validate its performance.
 
 **Validation Results (Model Metrics):**
 *   **Accuracy:** **69.5%** (on unseen test data).
-*   **Precision (Real News):** **99.2%**. This extremely high precision validates the design goal of minimizing false alarms.
-*   **Recall (Fake News):** **66.6%**.
+*   **Precision (Real News):** 97.1%. When the model said "real" it was usually right.
+*   **Recall (Real News):** 32.7%. It accepted only one real article in three.
+*   **Precision (Fake News):** 64.7%.
+*   **Recall (Fake News):** 99.2%.
 *   **Inference Speed:** **<50ms** per request.
 
 **System Utility:**
 The application successfully provides a real-time tool for users to verify news. The "Hybrid" feature allows users to get an immediate result (from the local model) and then optionally request a deeper explanation (from the LLM), effectively balancing speed and depth.
 
 ## 4.4 DISCUSSION OF RESULTS
-The results indicate that while the model is not perfect (missing ~33% of fake news), it is highly reliable when it flags content as "Real." This makes it an excellent *screening tool*. The confusion matrix analysis shows a low false positive rate, which is critical for user adoption. The system's responsiveness confirms the efficiency of the architectural choices.
+The model calls most texts fake. It finds almost all fake articles (99.2%), but it also marks two thirds of the real ones (67.3%) as fake. It is reliable when it says "Real" and unreliable when it says "Fake". The cause is short training: ten updates of the network, after which every output is still between 0.43 and 0.53.
 
 ---
 

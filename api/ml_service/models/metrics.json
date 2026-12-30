@@ -1,0 +1,39 @@
+{
+  "name": "TF-IDF and logistic regression",
+  "accuracy": 0.9278,
+  "test_articles": 13569,
+  "confusion": {
+    "fake_called_fake": 6195,
+    "fake_called_real": 560,
+    "real_called_real": 6394,
+    "real_called_fake": 420
+  },
+  "fake_found": 0.9171,
+  "real_found": 0.9384,
+  "right_when_it_says_fake": 0.9365,
+  "right_when_it_says_real": 0.9195,
+  "accuracy_first_25_words": 0.8719,
+  "probability_check": {
+    "full_articles": {
+      "accuracy": 0.9278,
+      "average_probability": 0.8938,
+      "share_given_99_percent_or_more": 0.1895,
+      "accuracy_when_99_percent_or_more": 0.9981
+    },
+    "first_25_words": {
+      "accuracy": 0.8719,
+      "average_probability": 0.8355,
+      "share_given_99_percent_or_more": 0.0813,
+      "accuracy_when_99_percent_or_more": 0.9973
+    }
+  },
+  "always_guess_the_larger_class": 0.5022,
+  "train_articles": 54577,
+  "settings": {
+    "model__C": 1,
+    "tfidf__max_features": 20000
+  },
+  "cross_validation_accuracy": 0.8927,
+  "dataset": "stevenpeutz/misinformation-fake-news-text-dataset-79k",
+  "scikit_learn": "1.7.2"
+}

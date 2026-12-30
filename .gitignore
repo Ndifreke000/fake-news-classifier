@@ -12,24 +12,19 @@ dist
 dist-ssr
 *.local
 
-# API directory (ML service deployed separately on Hugging Face)
-api/
-
 # Python virtual environments
 venv/
 env/
 ENV/
-api/ml_service/venv/
+.venv/
+api/ml_service/data/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 .Python
 
-# ML artifacts
-models/*.pth
-models/*.pkl
-models/*.png
+# Notebooks
 *.ipynb_checkpoints
 .ipynb_checkpoints/
 
@@ -44,4 +39,5 @@ models/*.png
 *.sln
 *.sw?
 .vercel
+.env
 .env*.local

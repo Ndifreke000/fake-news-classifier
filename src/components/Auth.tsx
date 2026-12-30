@@ -1,8 +1,8 @@
 import { Auth as SupabaseAuth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, supabaseConfigured } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Shield } from "lucide-react";
 
 export const Auth = () => {
@@ -38,6 +38,15 @@ export const Auth = () => {
     );
   }
 
+  if (!supabaseConfigured) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-4 text-center">
+        <p>Sign in, history and batch checks are not set up on this copy. The style check works without them.</p>
+        <Link to="/" className="underline">Go to the style check</Link>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-subtle p-4">
       <div className="w-full max-w-md">
@@ -48,9 +57,8 @@ export const Auth = () => {
             </div>
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">
-            AI News Detector
+            News Style Checker
           </h1>
-          <p className="text-muted-foreground">Nigerian Context Analysis</p>
         </div>
 
         <div className="bg-card p-8 rounded-lg shadow-lg border border-border">
