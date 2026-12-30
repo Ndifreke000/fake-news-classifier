@@ -1,5 +1,5 @@
 # Ignore ML service directory - deployed separately on Hugging Face
-api/
+/api/
 
 # Ignore documentation
 *.md
@@ -9,9 +9,9 @@ api/
 *.ipynb
 
 # Ignore Python virtual environments
-venv/
-.venv/
+/venv/
+/.venv/
 __pycache__/
 
 # Ignore model files
-models/
+/models/
