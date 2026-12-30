@@ -1,4 +1,4 @@
-# News style checker
+# Fake News Classifier
 
 Paste an English news text and a small model tells you whether it is written more like the real or the fake articles it was trained on. It shows the probability and the words that pushed the answer each way.
 
@@ -51,8 +51,8 @@ An earlier README listed "Fine-Tuned BERT, 90%". **No BERT model was fine-tuned.
 You need Python 3.12 and Node 20.
 
 ```bash
-git clone https://github.com/Ndifreke000/model-playground.git
-cd model-playground
+git clone https://github.com/Ndifreke000/fake-news-classifier.git
+cd fake-news-classifier
 ./api/ml_service/start.sh      # the prediction service, on port 8000
 ```
 
